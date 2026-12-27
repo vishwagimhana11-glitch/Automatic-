@@ -1,0 +1,6 @@
+{
+  "name": "TubeAgent",
+  "description": "AI video automation studio turning topics, articles, and GitHub repos into scripted YouTube videos and Shorts with scene review, SEO, voiceover preview, and scheduling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

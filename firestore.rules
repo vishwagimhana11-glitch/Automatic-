@@ -1,0 +1,177 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Zero-Trust Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidBoundedStringList(items, maxItems) {
+      return items is list &&
+             items.size() <= maxItems &&
+             (items.size() == 0 || items[0] is string);
+    }
+
+    function isValidSceneList(items) {
+      return items is list &&
+             items.size() <= 20 &&
+             (items.size() == 0 || items[0] is map);
+    }
+
+    function isValidChannelProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.channelName is string && data.channelName.size() >= 1 && data.channelName.size() <= 80 &&
+             data.niche is string && data.niche.size() <= 80 &&
+             data.defaultTone is string && data.defaultTone.size() <= 60 &&
+             data.targetAudience is string && data.targetAudience.size() <= 120 &&
+             data.speechRate is number && data.speechRate >= 0.5 && data.speechRate <= 2.0 &&
+             data.speechPitch is number && data.speechPitch >= 0.5 && data.speechPitch <= 2.0;
+    }
+
+    function isValidVideoProject(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.sourceType in ['TOPIC', 'ARTICLE', 'GITHUB'] &&
+             data.sourceInput is string && data.sourceInput.size() >= 1 && data.sourceInput.size() <= 2000 &&
+             data.format in ['VIDEO_16_9', 'SHORT_9_16'] &&
+             data.tone is string && data.tone.size() >= 1 && data.tone.size() <= 60 &&
+             data.status in ['DRAFT', 'REVIEW', 'APPROVED', 'SCHEDULED', 'PUBLISHED'] &&
+             data.hookScore is int && data.hookScore >= 0 && data.hookScore <= 100 &&
+             data.estimatedDurationSec is int && data.estimatedDurationSec >= 0 && data.estimatedDurationSec <= 3600 &&
+             data.strategySummary is string && data.strategySummary.size() <= 2000 &&
+             data.targetAudience is string && data.targetAudience.size() <= 300 &&
+             data.angle is string && data.angle.size() <= 500 &&
+             isValidBoundedStringList(data.retentionTips, 10) &&
+             isValidBoundedStringList(data.altTitles, 6) &&
+             data.seoDescription is string && data.seoDescription.size() <= 5000 &&
+             isValidBoundedStringList(data.seoTags, 25) &&
+             isValidBoundedStringList(data.hashtags, 15) &&
+             data.thumbnailHeadline is string && data.thumbnailHeadline.size() <= 120 &&
+             data.thumbnailPrompt is string && data.thumbnailPrompt.size() <= 1500 &&
+             data.thumbnailMood is string && data.thumbnailMood.size() <= 120 &&
+             data.cta is string && data.cta.size() <= 500 &&
+             isValidSceneList(data.scenes) &&
+             (!('scheduledAtEpochMs' in data) || (data.scheduledAtEpochMs is int && data.scheduledAtEpochMs >= 0)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    // --- Channel Profile ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'channelName', 'niche', 'defaultTone',
+                         'targetAudience', 'speechRate', 'speechPitch',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'channelName', 'niche', 'defaultTone',
+                         'targetAudience', 'speechRate', 'speechPitch',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidChannelProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidChannelProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'channelName', 'niche', 'defaultTone',
+                         'targetAudience', 'speechRate', 'speechPitch',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Video Automation Projects ---
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'sourceType', 'sourceInput', 'format',
+                           'tone', 'status', 'hookScore', 'estimatedDurationSec',
+                           'strategySummary', 'targetAudience', 'angle',
+                           'retentionTips', 'altTitles', 'seoDescription',
+                           'seoTags', 'hashtags', 'thumbnailHeadline',
+                           'thumbnailPrompt', 'thumbnailMood', 'cta', 'scenes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'sourceType', 'sourceInput', 'format',
+                           'tone', 'status', 'hookScore', 'estimatedDurationSec',
+                           'strategySummary', 'targetAudience', 'angle',
+                           'retentionTips', 'altTitles', 'seoDescription',
+                           'seoTags', 'hashtags', 'thumbnailHeadline',
+                           'thumbnailPrompt', 'thumbnailMood', 'cta', 'scenes',
+                           'scheduledAtEpochMs', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidVideoProject(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidVideoProject(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (
+                           // Action 1: Full edit / review / schedule while not yet PUBLISHED
+                           (existing().status != 'PUBLISHED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'title', 'status', 'hookScore', 'estimatedDurationSec',
+                              'strategySummary', 'targetAudience', 'angle',
+                              'retentionTips', 'altTitles', 'seoDescription',
+                              'seoTags', 'hashtags', 'thumbnailHeadline',
+                              'thumbnailPrompt', 'thumbnailMood', 'cta', 'scenes',
+                              'scheduledAtEpochMs', 'notes', 'updatedAt'
+                            ])) ||
+                           // Action 2: Terminal state lock — published projects only permit updating notes
+                           (existing().status == 'PUBLISHED' &&
+                            incoming().status == 'PUBLISHED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']))
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+    }
+  }
+}

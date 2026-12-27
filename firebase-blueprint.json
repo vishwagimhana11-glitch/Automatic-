@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "ChannelProfile": {
+      "title": "ChannelProfile",
+      "description": "User channel configuration and default voiceover preferences stored under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "channelName": {
+          "type": "string",
+          "description": "Creator channel display name (1-80 chars)."
+        },
+        "niche": {
+          "type": "string",
+          "description": "Primary content niche (0-80 chars)."
+        },
+        "defaultTone": {
+          "type": "string",
+          "description": "Default narration tone for AI script generation (0-60 chars)."
+        },
+        "targetAudience": {
+          "type": "string",
+          "description": "Default target viewer profile (0-120 chars)."
+        },
+        "speechRate": {
+          "type": "number",
+          "description": "Android TextToSpeech playback rate (0.5-2.0)."
+        },
+        "speechPitch": {
+          "type": "number",
+          "description": "Android TextToSpeech playback pitch (0.5-2.0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "channelName",
+        "niche",
+        "defaultTone",
+        "targetAudience",
+        "speechRate",
+        "speechPitch",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "AI-generated YouTube video or Short automation package with strategy, scene-by-scene script, SEO, thumbnail brief, and review status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "title": {
+          "type": "string",
+          "description": "Selected video title (1-160 chars)."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["TOPIC", "ARTICLE", "GITHUB"],
+          "description": "Origin input mode matching darkzOGx/youtube-automation-agent."
+        },
+        "sourceInput": {
+          "type": "string",
+          "description": "Original topic, article excerpt, or GitHub repository URL (1-2000 chars)."
+        },
+        "format": {
+          "type": "string",
+          "enum": ["VIDEO_16_9", "SHORT_9_16"],
+          "description": "Target aspect ratio and pacing format."
+        },
+        "tone": {
+          "type": "string",
+          "description": "Requested narration style/tone (1-60 chars)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "REVIEW", "APPROVED", "SCHEDULED", "PUBLISHED"],
+          "description": "Human-in-the-loop workflow state."
+        },
+        "hookScore": {
+          "type": "integer",
+          "description": "AI-estimated hook strength score (0-100)."
+        },
+        "estimatedDurationSec": {
+          "type": "integer",
+          "description": "Total estimated runtime in seconds (0-3600)."
+        },
+        "strategySummary": {
+          "type": "string",
+          "description": "Content strategy overview (0-2000 chars)."
+        },
+        "targetAudience": {
+          "type": "string",
+          "description": "Target viewer demographic and intent (0-300 chars)."
+        },
+        "angle": {
+          "type": "string",
+          "description": "Unique storytelling angle (0-500 chars)."
+        },
+        "retentionTips": {
+          "type": "array",
+          "description": "Bounded list of retention optimization suggestions (max 10)."
+        },
+        "altTitles": {
+          "type": "array",
+          "description": "Alternative A/B test titles (max 6)."
+        },
+        "seoDescription": {
+          "type": "string",
+          "description": "YouTube SEO description (0-5000 chars)."
+        },
+        "seoTags": {
+          "type": "array",
+          "description": "Search keyword tags (max 25)."
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Social hashtags (max 15)."
+        },
+        "thumbnailHeadline": {
+          "type": "string",
+          "description": "Recommended bold overlay headline for thumbnail (0-120 chars)."
+        },
+        "thumbnailPrompt": {
+          "type": "string",
+          "description": "Visual generation prompt for thumbnail designer agent (0-1500 chars)."
+        },
+        "thumbnailMood": {
+          "type": "string",
+          "description": "Color palette and mood direction (0-120 chars)."
+        },
+        "cta": {
+          "type": "string",
+          "description": "Closing call to action (0-500 chars)."
+        },
+        "scenes": {
+          "type": "array",
+          "description": "Ordered list of scene maps containing label, durationSec, narration, visualPrompt, and caption (max 20)."
+        },
+        "scheduledAtEpochMs": {
+          "type": "integer",
+          "description": "Optional planned publish timestamp in epoch milliseconds (>= 0)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional creator review notes (0-1000 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "sourceType",
+        "sourceInput",
+        "format",
+        "tone",
+        "status",
+        "hookScore",
+        "estimatedDurationSec",
+        "strategySummary",
+        "targetAudience",
+        "angle",
+        "retentionTips",
+        "altTitles",
+        "seoDescription",
+        "seoTags",
+        "hashtags",
+        "thumbnailHeadline",
+        "thumbnailPrompt",
+        "thumbnailMood",
+        "cta",
+        "scenes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ChannelProfile" },
+      "description": "Per-user channel settings and TTS voiceover preferences."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "Per-user video and Short automation projects."
+    }
+  }
+}
